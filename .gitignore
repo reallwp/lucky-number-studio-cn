@@ -1,0 +1,9 @@
+.DS_Store
+.env*
+.vercel/
+node_modules/
+playwright-report/
+test-results/
+*.log
+*.pem
+*.key

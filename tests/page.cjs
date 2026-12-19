@@ -62,10 +62,20 @@ const origin='https://lottery.test';
    }
  }
  if(mobile)await page.waitForSelector('#typeDock .has-lens .dockLens');
- assert.deepEqual(await page.locator('.orbits .orb').allTextContents(),['09','18','22']);
+ assert.deepEqual(await page.locator('.orbits .orb').allTextContents(),['22','09','18']);
  let dayPalette;
- for(const theme of ['light','dark']){
+ for(const theme of ['light','dark','light']){
    await page.emulateMedia({colorScheme:theme});
+   if(mobile)await page.waitForFunction(dark=>{
+     const canvas=document.querySelector('#typeDock .has-lens .dockLens');
+     if(!canvas)return false;
+     const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+     const colors=new Set(dark?[0xf16d69,0xff8985]:[0x383634,0xb03036]);
+     for(let i=0;i<pixels.length && colors.size;i+=4){
+       if(pixels[i+3]===255)colors.delete((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]);
+     }
+     return colors.size===0;
+   },theme==='dark');
    const palette=await page.evaluate(()=>[
      '.mark','.secure .icon','.controls .headtitle .icon','.mint','.iris','.azure',
      '.generate','#again','#saveHeld','#saveResults','#copy','.hold','#more',
@@ -81,6 +91,8 @@ const origin='https://lottery.test';
      assert.deepEqual(colors,['rgb(0, 0, 0)','rgb(28, 28, 30)','rgb(44, 44, 46)']);
      const brand=await page.locator('.brand').evaluate(el=>getComputedStyle(el).color);
      assert.equal(brand,'rgb(199, 56, 59)');
+     assert.equal(await page.locator('.hero h1').evaluate(el=>getComputedStyle(el).color),brand);
+     if(mobile)assert.match(await page.locator('#typeDock .tabs').evaluate(el=>getComputedStyle(el).backgroundColor),/^rgba\(22, 22, 24,/);
      assert.ok(await page.locator('.generate').evaluate((el,color)=>getComputedStyle(el).backgroundImage.includes(color),brand));
      assert.notEqual(await page.locator('.ball').first().evaluate(el=>getComputedStyle(el).backgroundImage),
        await page.locator('.ball.alt').first().evaluate(el=>getComputedStyle(el).backgroundImage));

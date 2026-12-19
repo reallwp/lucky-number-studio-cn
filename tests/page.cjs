@@ -62,11 +62,26 @@ const origin='https://lottery.test';
    }
  }
  if(mobile)await page.waitForSelector('#typeDock .has-lens .dockLens');
+ assert.deepEqual(await page.locator('.orbits .orb').allTextContents(),['09','18','22']);
+ let dayPalette;
  for(const theme of ['light','dark']){
    await page.emulateMedia({colorScheme:theme});
+   const palette=await page.evaluate(()=>[
+     '.mark','.secure .icon','.controls .headtitle .icon','.mint','.iris','.azure',
+     '.generate','#again','#saveHeld','#saveResults','#copy','.hold','#more',
+     '.gameOption input:checked+span','#estimate strong','#amount strong'
+   ].map(selector=>{
+     const style=getComputedStyle(document.querySelector(selector));
+     return [style.color,style.backgroundImage];
+   }));
+   if(theme==='light')dayPalette=palette;
    if(theme==='dark'){
-     const colors=await page.evaluate(()=>['body','.controls','.step','.generate'].map(selector=>getComputedStyle(document.querySelector(selector)).backgroundColor));
-     assert.deepEqual(colors,['rgb(0, 0, 0)','rgb(28, 28, 30)','rgb(44, 44, 46)','rgb(245, 245, 247)']);
+     assert.deepEqual(palette,dayPalette);
+     const colors=await page.evaluate(()=>['body','.controls','.step'].map(selector=>getComputedStyle(document.querySelector(selector)).backgroundColor));
+     assert.deepEqual(colors,['rgb(0, 0, 0)','rgb(28, 28, 30)','rgb(44, 44, 46)']);
+     const brand=await page.locator('.brand').evaluate(el=>getComputedStyle(el).color);
+     assert.equal(brand,'rgb(199, 56, 59)');
+     assert.ok(await page.locator('.generate').evaluate((el,color)=>getComputedStyle(el).backgroundImage.includes(color),brand));
      assert.notEqual(await page.locator('.ball').first().evaluate(el=>getComputedStyle(el).backgroundImage),
        await page.locator('.ball.alt').first().evaluate(el=>getComputedStyle(el).backgroundImage));
    }

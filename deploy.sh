@@ -10,6 +10,7 @@ if [ "$(git branch --show-current)" != main ] || [ -n "$(git status --porcelain)
   exit 1
 fi
 node tests/randomness.cjs
+node tests/forecast.cjs
 sha=$(git rev-parse HEAD)
 remote=$(git remote get-url --push origin)
 case "$remote" in

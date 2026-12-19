@@ -1,0 +1,32 @@
+name: Update public draws
+on:
+  schedule:
+    - cron: '37 14,22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: public-draws
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Fetch draws and verify chronological order, ranges and overlap
+        run: |
+          git fetch origin draws
+          git show FETCH_HEAD:draws.json > previous.json
+          python3 scripts/draws.py
+          node tests/forecast.cjs draws.json previous.json
+      - name: Publish the data file only
+        run: |
+          if cmp -s draws.json previous.json; then exit 0; fi
+          mv draws.json "$RUNNER_TEMP/new.json"
+          git switch -c draws FETCH_HEAD
+          mv "$RUNNER_TEMP/new.json" draws.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add draws.json
+          git commit -m "Refresh public draws"
+          git push origin HEAD:draws

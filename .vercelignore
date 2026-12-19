@@ -4,3 +4,7 @@ LICENSE
 deploy.sh
 .gitignore
 docs/
+scripts/
+.github/
+draws.json
+previous.json

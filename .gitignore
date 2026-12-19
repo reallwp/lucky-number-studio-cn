@@ -7,3 +7,6 @@ test-results/
 *.log
 *.pem
 *.key
+
+/draws.json
+/previous.json

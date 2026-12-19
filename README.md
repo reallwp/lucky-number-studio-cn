@@ -2,9 +2,9 @@
 
 在浏览器里随机生成体彩、福彩号码，查看注数和金额，把不同批次喜欢的号码放在一起，导出为一张或多张 PNG 图片。
 
-[在线选号](https://www.mustberich.top/) · [本机记录](https://www.mustberich.top/history.html) · [MIT 许可证](LICENSE)
+[在线选号](https://www.mustberich.top/) · [MIT 许可证](LICENSE)
 
-纯 HTML、CSS 和 JavaScript，运行时无第三方依赖。页面适配桌面和手机，支持浅色、深色和减少动态效果。仓库版本只在浏览器中保存记录，无需注册、数据库或 API 密钥。
+纯 HTML、CSS 和 JavaScript，运行时无第三方依赖。页面适配桌面和手机，支持浅色、深色和减少动态效果。号码在本机生成，网页不上传号码、不保存历史。移动端底栏保留液态玻璃切换动画，其他区域使用不透明背景。
 
 ![桌面端示例，超级大乐透单式五注及暂选和图片导出操作](docs/preview.png)
 
@@ -32,34 +32,21 @@
 
 随机选号不能预测开奖结果，也不会提高中奖概率。本项目仅用于选号和演示，不提供购票或兑奖服务。
 
-## 暂选池与历史记录
+## 暂选池与本地运行
 
-暂选池保存在当前页面内存中，刷新后会清空。历史记录保存在当前站点的 `localStorage` 中。
+暂选池只在当前页面内有效。切换玩法或重新生成时暂选号码会保留，刷新或关闭页面后会清空。需要留存时，请主动复制号码或导出图片。
 
-| 操作 | 对历史记录的影响 |
-| --- | --- |
-| 只生成或复制号码 | 不记录 |
-| 点击暂选 | 保存该行的彩种、玩法、号码、生成时间、记录时间、注数和金额 |
-| 生成图片或打开保存预览 | 补记本批还未记录的行，浏览器无法判断图片是否最终存入相册 |
-| 反复导出同一批、移出暂选池 | 不重复记录，也不删除已有历史 |
-
-同一设备上的 Safari、微信和其他浏览器可能各自保存一份记录。不同域名之间也不共享。清除网站数据或退出隐私浏览可能导致记录丢失，重要号码请另存图片。共用浏览器的其他人也能看到本机记录。
-
-## 本地运行
-
-下载仓库并解压，在项目根目录启动静态服务器。
+下载 [index.html](index.html) 后可直接用浏览器打开，也可以在项目根目录启动静态服务器。
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-打开 [本机选号台](http://127.0.0.1:8000/)。请从网站根路径访问，直接双击 HTML 文件会导致记录脚本和页面链接无法正常加载。
+打开 [本机选号台](http://127.0.0.1:8000/)。
 
 | 文件 | 用途 |
 | --- | --- |
 | [index.html](index.html) | 页面样式、玩法、随机抽样、计价、暂选池和图片导出 |
-| [history.html](history.html) | 按时间浏览记录、按彩种筛选及分页 |
-| [records.js](records.js) | 本机读写及同批次去重 |
 | [tests/](tests/) | 随机边界、组合穷举和浏览器回归测试 |
 | [deploy.sh](deploy.sh) | 公开提交校验与 Vercel 发布 |
 
@@ -71,18 +58,18 @@ python3 -m http.server 8000 --bind 127.0.0.1
 node tests/randomness.cjs
 ```
 
-可选的浏览器测试会检查暂选、图片导出、旧版记录兼容、刷新、筛选、分页，以及有无额外网络请求。
+可选的浏览器测试会检查暂选、图片导出、刷新清空、底栏玻璃范围，以及有无持久化存储或额外网络请求。
 
 ```sh
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium webkit
-node tests/history.cjs chromium
-node tests/history.cjs webkit
+node tests/page.cjs chromium
+node tests/page.cjs webkit
 ```
 
 ## 部署与开源同步
 
-静态托管只需要根目录下的 `index.html`、`history.html` 和 `records.js`，无需构建。自行部署时可以把这三个文件放到同一站点的根目录。
+静态托管只需将 `index.html` 放到网站根目录，无需构建。
 
 维护者使用 [GitHub CLI](https://cli.github.com/) 和 [Vercel CLI](https://vercel.com/docs/cli) 登录各自账号。确保 `origin` 指向自己有写入权限的公开 GitHub 仓库。Fork 后请将 `VERCEL_PROJECT` 设为自己的 Vercel 项目名称，并确认当前团队。
 
@@ -94,6 +81,6 @@ node tests/history.cjs webkit
 ./deploy.sh production   # 同步后部署正式版
 ```
 
-脚本先运行随机算法测试，确认仓库公开，推送提交并核对远端 `main` 的提交哈希。任一步失败都会停止发布。校验通过后，从该提交提取三个静态文件交给 Vercel，并用 `publicCommit` 标记源码版本。
+脚本先运行随机算法测试，确认仓库公开，推送提交并核对远端 `main` 的提交哈希。任一步失败都会停止发布。校验通过后，从该提交提取 `index.html` 交给 Vercel，并用 `publicCommit` 标记源码版本。
 
 只有通过该脚本发布才会自动执行上述检查。手动上传或在 Vercel 控制台重新部署不会回写 GitHub。请勿提交密钥、个人选号记录、导出的票图或本机配置。

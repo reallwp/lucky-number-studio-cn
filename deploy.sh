@@ -31,11 +31,9 @@ fi
 echo "https://github.com/$repo/commit/$sha"
 [ "$1" != sync ] || exit 0
 
-# Deploy only the static files from the verified commit.
+# Deploy only the page from the verified commit.
 site=$(mktemp -d)
-trap 'rm -f "$site/index.html" "$site/history.html" "$site/records.js"; rmdir "$site"' EXIT
-for file in index.html history.html records.js; do
-  git show "$sha:$file" > "$site/$file"
-done
+trap 'rm -f "$site/index.html"; rmdir "$site"' EXIT
+git show "$sha:index.html" > "$site/index.html"
 if [ "$1" = production ]; then set -- --prod; else set --; fi
 vercel deploy "$site" --project "${VERCEL_PROJECT:-lucky-number-studio-cn}" --meta "publicCommit=$sha" "$@"

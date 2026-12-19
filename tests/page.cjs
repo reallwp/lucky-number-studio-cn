@@ -21,6 +21,29 @@ const origin='https://lottery.test';
  const pick=async()=>page.locator('#rows .hold').first().click();
  await page.goto(origin);
  assert.equal(await page.locator('.historyLink,#recordStatus,.scene,.glass').count(),0);
+ const more=page.locator('#more');
+ await more.scrollIntoViewIfNeeded();
+ const box=await more.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();
+ await page.waitForFunction(()=>{
+   const style=getComputedStyle(document.querySelector('#more'));
+   return +style.opacity<.8 && new DOMMatrix(style.transform).a<.95;
+ });
+ await page.mouse.up();
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('#more')).transform==='none');
+ assert.equal(await page.inputValue('#count'),'6');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const minus=page.locator('#minus');
+ await minus.evaluate(el=>el.addEventListener('pointerup',()=>{
+   const style=getComputedStyle(el);
+   el.dataset.dimmed=String(+style.opacity<1 && new DOMMatrix(style.transform).a===1);
+ },{once:true}));
+ if(mobile)await minus.tap();else await minus.click();
+ assert.equal(await minus.getAttribute('data-dimmed'),'true');
+ assert.equal(await page.inputValue('#count'),'5');
+ await page.waitForFunction(()=>!document.querySelector('.pressed'));
+ await page.emulateMedia({reducedMotion:'no-preference'});
  await pick();
  const first=await page.locator('#held .balls').textContent();
  await page.click('#again');
@@ -41,6 +64,12 @@ const origin='https://lottery.test';
  if(mobile)await page.waitForSelector('#typeDock .has-lens .dockLens');
  for(const theme of ['light','dark']){
    await page.emulateMedia({colorScheme:theme});
+   if(theme==='dark'){
+     const colors=await page.evaluate(()=>['body','.controls','.step','.generate'].map(selector=>getComputedStyle(document.querySelector(selector)).backgroundColor));
+     assert.deepEqual(colors,['rgb(0, 0, 0)','rgb(28, 28, 30)','rgb(44, 44, 46)','rgb(245, 245, 247)']);
+     assert.notEqual(await page.locator('.ball').first().evaluate(el=>getComputedStyle(el).backgroundImage),
+       await page.locator('.ball.alt').first().evaluate(el=>getComputedStyle(el).backgroundImage));
+   }
    await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
    const layout=await page.evaluate(()=>{
      const dock=document.querySelector('#typeDock');

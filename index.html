@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#fff2eb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#261f22" media="(prefers-color-scheme: dark)"><title>幸运选号台 · 体彩与福彩随机选号</title>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#fff2eb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><title>幸运选号台 · 体彩与福彩随机选号</title>
 <style>
 :root{
   color-scheme:light;--ink:#282625;--muted:#665f5c;--accent:#b03036;--line:#e9dedb;--face:#fff;--well:#fffcfa;--choice:#fff0ed;--selected:#d07c77;--flare:#fff2da;
@@ -8,8 +8,10 @@
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:linear-gradient(145deg,#ffe3df,#fff8f5 65%,#f9f2ef);min-height:100svh}
 button,select,input{font:inherit;color:inherit}button,select,summary{cursor:pointer;touch-action:manipulation}
-button{transition:transform .18s ease-out,background-color .18s; -webkit-tap-highlight-color:transparent}
-button:active{transform:scale(.965);transition-duration:.06s}
+button,.gameOption,#downloadImage{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .3s cubic-bezier(.2,1.65,.4,1),opacity .18s}
+:is(button:enabled,.gameOption,#downloadImage):is(:active,.pressed){transform:scale(var(--press-scale,.96));opacity:.68;transition-duration:.065s;transition-timing-function:ease-out}
+.step button,.hold{--press-scale:.90}
+.typeDock button{--press-scale:1}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}button:disabled{opacity:.55;cursor:default}
 .wrapper,main{width:min(1120px,calc(100% - 64px));margin:auto}
 .bar,.card{background:var(--face);border:1px solid var(--line);box-shadow:0 5px 18px #6525270a}
@@ -46,14 +48,13 @@ details{margin:19px 10px 32px;font-size:.88rem}summary{width:fit-content;padding
 @media(max-width:900px){.grid{grid-template-columns:minmax(240px,.85fr) minmax(0,1.6fr);gap:16px}.controls{padding:20px}.rows{padding:0 17px}.balls{gap:5px}.ball{width:35px;height:35px}.row{gap:10px}}
 @media(max-width:710px){.wrapper,main{width:calc(100% - 28px)}header{padding-top:12px}.hero{min-height:130px;padding:20px 5px}.hero h1{font-size:clamp(1.72rem,6.5vw,2.5rem)}.hero p{font-size:.86rem;margin-top:7px}.grid{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:20px}.controls>.headtitle,.controls>.type,.generate{grid-column:1/-1}.field{margin-top:14px}.generate{margin-top:16px}.card{border-radius:23px}.resulthead{padding:18px 17px 13px}.legend{margin:0 17px}.note{padding:12px 16px}.bar{min-height:48px}.row{padding:11px 0}.ball{width:clamp(25px,7.7vw,39px);height:clamp(25px,7.7vw,39px);font-size:.9rem}.balls{gap:4px}.rows{padding:0 13px}.step button{min-width:36px;min-height:40px}}
 @media(max-width:385px){.controls{padding:16px;column-gap:10px}.row{gap:6px}label small{float:none;font-size:.7rem}.hero p{max-width:22ch}.secure{font-size:.77rem}}
-@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+@media(prefers-reduced-motion:reduce){button,.gameOption,#downloadImage,.step button,.hold{--press-scale:1;transition:none}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.bar,.card{background:Canvas;color:CanvasText;border-color:GrayText}.hint,.note,.secure,.idx,.sub,.legend{color:CanvasText}}
 .hero{justify-content:space-between;gap:16px;min-height:164px}
 
 .tabs{position:relative;isolation:isolate;touch-action:pan-y;--slide:0;user-select:none;-webkit-user-select:none}
 .typeDock .tabs::before{content:"";position:absolute;z-index:-1;left:3px;top:4px;bottom:4px;width:calc(50% - 3px);border-radius:99px;pointer-events:none;background:linear-gradient(154deg,#fff 2%,#ffffffa8 43%,#dae3f198 80%,#fff9 100%);box-shadow:inset 1px 1px 1px #fff,inset -1px -1px 2px #7d8fa293,0 1px 4px #37496530;transform:translateX(calc(var(--slide)*100%)) scaleX(var(--stretch,1));transition:transform .36s cubic-bezier(.2,.8,.16,1.06)}
 .typeDock .tabs.dragging::before{transition:none}
-.tabs button:active{transform:none}
 @media(prefers-reduced-motion:reduce){.typeDock .tabs::before{transition:none}}
 .step button,.copy{min-height:44px}.step button{min-width:44px}
 @media(max-width:710px){.hero{min-height:110px}.step input,select{font-size:16px}.step button{min-width:40px}}
@@ -85,7 +86,7 @@ fieldset.gameField{padding:0;border:0;min-width:0;margin-inline:0}.gameField leg
 .gameTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gameOption{position:relative;margin:0;cursor:pointer;font-weight:600;min-width:0}
 .gameOption input{position:absolute;opacity:0;width:1px;height:1px;left:50%;top:50%;margin:0}
-.gameOption span{display:grid;place-content:center;justify-items:center;line-height:1.35;min-height:58px;padding:5px 2px;border-radius:15px;border:1px solid var(--line);background:var(--well);transition:background-color .2s,color .2s}
+.gameOption span{display:grid;place-content:center;justify-items:center;line-height:1.35;min-height:58px;padding:5px 2px;border-radius:15px;border:1px solid var(--line);background:var(--well)}
 .gameOption small{font-size:.74rem;letter-spacing:.04em;color:var(--muted);margin-top:2px;float:none}
 .gameOption input:checked+span{background:var(--choice);border-color:var(--selected);color:var(--accent)}
 .gameOption input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
@@ -97,11 +98,20 @@ fieldset.gameField{padding:0;border:0;min-width:0;margin-inline:0}.gameField leg
  .gameOption span{min-height:51px}
 }
 @media(prefers-color-scheme:dark){
- :root{color-scheme:dark;--ink:#fbf5f3;--muted:#d5c5c8;--accent:#ffbcc6;--line:#554449;--well:#392e32;--face:#30282b;--choice:#51373e;--selected:#dc9eab}
- body{background:linear-gradient(145deg,#231d1c,#2e2423 65%,#2c2726)}
- .secure .icon{color:#90d9b5}
+ :root{color-scheme:dark;--ink:#fff;--muted:#bcbcc2;--accent:#fff;--line:#3a3a3c;--well:#2c2c2e;--face:#1c1c1e;--choice:#48484a;--selected:#98989d;--flare:#111}
+ body{background:#000}
+ .bar,.card{border-color:var(--face);box-shadow:none}
+ .mark{background:#f2f2f7;color:#111}
+ .secure .icon{color:var(--muted)}
+ .orb{box-shadow:0 0 0 1px #ffffff18}
+ .iris{--top:#fff;--core:#d1d1d6;color:#111}
+ .azure{--top:#77777c;--core:#48484a}
+ .mint{--top:#48484a;--core:#2c2c2e;color:#fff}
+ .gameOption input:checked+span small{color:#ebebf0}
+ .controls .tabs button[aria-pressed=true]{background:#636366;border-color:transparent}
+ .rows{scrollbar-color:#636366 transparent}
+ .note{background:#232325}
 }
-@media(prefers-reduced-motion:reduce){.gameOption span{transition:none}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.tabs{background:Canvas}.typeDock .tabs::before,.gameOption input:checked+span,.controls .tabs button[aria-pressed=true]{background:ButtonFace;border:1px solid ButtonText}}
 .dockLens{display:none}
 @media(max-width:710px),(pointer:coarse) and (max-height:520px){
@@ -116,7 +126,7 @@ fieldset.gameField{padding:0;border:0;min-width:0;margin-inline:0}.gameField leg
  body{padding-bottom:calc(91px + env(safe-area-inset-bottom,0px))}
  html{scroll-padding-bottom:calc(89px + env(safe-area-inset-bottom,0px))}
 }
-@media(prefers-color-scheme:dark){.typeDock .tabs{background:rgba(51,42,45,.9);box-shadow:inset 0 1px 1px #ffffff65,0 6px 15px #0003}.typeDock .tabs::before{background:#67515a}}
+@media(prefers-color-scheme:dark){.typeDock .tabs{background:rgba(28,28,30,.92);box-shadow:inset 0 1px 1px #ffffff65,0 6px 15px #0003}.typeDock .tabs::before{background:#636366;box-shadow:inset 0 1px 1px #ffffff50}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.typeDock .dockLens{display:none}.typeDock .tabs{background:Canvas;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 .results{scroll-margin-top:12px;--number-face:radial-gradient(circle at 32% 18%,#df5253,#bf373d 68%,#aa3039);--number-ink:#fff;--second-face:radial-gradient(circle at 32% 18%,#5280c7,#3664a9 68%,#2e5492);--second-ink:#fff}
@@ -133,7 +143,11 @@ fieldset.gameField{padding:0;border:0;min-width:0;margin-inline:0}.gameField leg
 .results .idx{color:var(--muted);font-size:.76rem;font-weight:500;letter-spacing:.02em}
 @media(max-width:900px){.results .ball{width:37px;height:37px;font-size:1.1rem}.results .row{gap:10px}}
 @media(max-width:710px){.results .resulthead{padding:22px 17px 8px}.results .ball{width:clamp(27px,8.8vw,42px);height:clamp(27px,8.8vw,42px);font-size:clamp(1rem,4.4vw,1.18rem)}.results .row{padding:14px 0;gap:7px}}
-@media(prefers-color-scheme:dark){.step button:hover,.copy:hover{background:#503d43}}
+@media(prefers-color-scheme:dark){
+ .results .copy{background:var(--well);color:var(--ink)}
+ .results .key:before{background:#ff6961}.results .key.alt:before{background:#64aaff}
+ .results{--number-face:radial-gradient(circle at 32% 18%,#ef575b,#ce333d 65%,#b52c38);--second-face:radial-gradient(circle at 32% 18%,#508fe8,#286acb 65%,#2152a3)}
+}
 @media(forced-colors:active){.results .ball,.results .resulthead,.results .copy{color:CanvasText;background:Canvas;border:1px solid CanvasText}}
 .planField,.planOptions{grid-column:1/-1}
 .planOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:12px}
@@ -162,6 +176,10 @@ fieldset.gameField{padding:0;border:0;min-width:0;margin-inline:0}.gameField leg
 #again,#saveHeld,#downloadImage{color:#fff;background:linear-gradient(110deg,#c7383b,#b22e35);border-color:#b33136}
 #imageDialog{width:min(490px,94vw);max-height:92vh;max-height:92dvh;border:1px solid var(--line);border-radius:24px;background:var(--well);color:var(--ink);padding:14px 16px;text-align:center}
 #imageDialog::backdrop{background:#1c10106b}
+@media(prefers-color-scheme:dark){
+ .generate,#again,#saveHeld,#downloadImage{background:#f5f5f7;color:#111;border-color:transparent}
+ #imageDialog::backdrop{background:#0009}
+}
 #imageDialog[open]{display:flex;flex-direction:column;gap:10px}
 #imageDialog .hint{margin:0}
 #imageScroll{overflow:auto;overscroll-behavior:contain;border-radius:14px}
@@ -602,6 +620,30 @@ $('copy').onclick=async()=>{
     field.value=snapshot; field.focus(); field.select();
   }
 };
+// Keep quick taps visible without delaying the button's action.
+let press;
+function clearPress(){
+ if(!press)return;
+ clearTimeout(press.timer);
+ press.el.classList.remove('pressed');
+ press=null;
+}
+document.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary || e.button!==0)return;
+ clearPress();
+ const el=e.target.closest('button:enabled,.gameOption,#downloadImage');
+ if(!el || el.closest('.typeDock'))return;
+ press={el,id:e.pointerId,start:performance.now()};
+ el.classList.add('pressed');
+});
+document.addEventListener('pointerup',e=>{
+ if(press && press.id===e.pointerId)
+   press.timer=setTimeout(clearPress,Math.max(0,100-(performance.now()-press.start)));
+});
+document.addEventListener('pointercancel',clearPress);
+window.addEventListener('blur',clearPress);
+window.addEventListener('pagehide',clearPress);
+
 const tabs=document.querySelector('.tabs');
 const compact=matchMedia('(max-width:710px), (pointer:coarse) and (max-height:520px)');
 const desktopSlot=tabs.parentElement;
@@ -659,15 +701,15 @@ function makeDockLens(tabs, compact) {
     if(key===cacheKey)return;
     cacheKey=key;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     base=makeTexture();selectedGlyphs=makeTexture();fringe=makeTexture();
-    labels(base,dark.matches?'#faf2ed':'#383634');
-    const ink=dark.matches?'#ffb8c4':'#b03036';
+    labels(base,dark.matches?'#c7c7cc':'#383634');
+    const ink=dark.matches?'#ffffff':'#b03036';
     // Tint the same glyph mask so resting tabs have identical pixels and metrics.
     const tint=selectedGlyphs.getContext('2d');
     tint.drawImage(base,0,0);
     tint.globalCompositeOperation='source-in';
     tint.fillStyle=ink;tint.fillRect(0,0,selectedGlyphs.width,selectedGlyphs.height);
-    labels(fringe,'#c789b7',-1.55,.65);
-    labels(fringe,'#edb79c',1.6,.8);
+    labels(fringe,dark.matches?'#8e8e93':'#c789b7',-1.55,.65);
+    labels(fringe,dark.matches?'#ebebf0':'#edb79c',1.6,.8);
     labels(fringe,ink,0,.86);
     // Low-pass the rim texture once; Safari canvas does not require filter support.
     const soft=document.createElement('canvas');
@@ -691,7 +733,7 @@ function makeDockLens(tabs, compact) {
     ctx.clip('evenodd');ctx.drawImage(base,0,0,width,height);ctx.restore();
     ctx.save();ctx.beginPath();capsule(2,2,width-4,height-4);ctx.clip();ctx.shadowColor=dark.matches?'#0008':'#77566040';ctx.shadowBlur=1.6*dpr;
     ctx.shadowOffsetY=.6*dpr;
-    ctx.fillStyle=dark.matches?'rgba(83,64,70,.88)':'rgba(255,249,245,.94)';
+    ctx.fillStyle=dark.matches?'rgba(90,90,94,.94)':'rgba(255,249,245,.94)';
     ctx.beginPath();capsule(x,y,w,h);ctx.fill();ctx.restore();
     // The center stays sharp. Narrow curved rings sample at successively greater
     // magnification with a prefiltered, colour-separated copy at the very edge.
@@ -717,8 +759,8 @@ function makeDockLens(tabs, compact) {
       ctx.restore();
     }
     const edge=ctx.createLinearGradient(x,y,x+w,y+h);
-    edge.addColorStop(0,'#ffffff');edge.addColorStop(.28,'#f1e0e389');
-    edge.addColorStop(.55,dark.matches?'#c396a294':'#bd9ea79e');edge.addColorStop(.8,'#fff9');edge.addColorStop(1,'#f7dbd2');
+    edge.addColorStop(0,'#ffffff');edge.addColorStop(.28,dark.matches?'#ffffff50':'#f1e0e389');
+    edge.addColorStop(.55,dark.matches?'#8e8e9380':'#bd9ea79e');edge.addColorStop(.8,'#fff9');edge.addColorStop(1,dark.matches?'#d1d1d6':'#f7dbd2');
     ctx.lineWidth=1.2;ctx.strokeStyle=edge;ctx.beginPath();capsule(x+.8,y+.8,w-1.6,h-1.6);ctx.stroke();
     tabs.classList.add('has-lens');
   }

@@ -6,7 +6,12 @@
 
 纯 HTML、CSS 和 JavaScript，运行时无第三方依赖。页面适配桌面和手机，支持浅色、深色和减少动态效果。号码在本机生成，网页不上传号码、不保存历史。移动端底栏保留液态玻璃切换动画，其他区域使用不透明背景。
 
-![桌面端示例，超级大乐透单式五注及暂选和图片导出操作](docs/preview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview-dark.png">
+  <img src="docs/preview.png" alt="超级大乐透单式五注，含暂选和图片导出操作">
+</picture>
+
+页面跟随系统外观切换。夜间使用黑底、灰色分组和白色文字，保留红蓝号码球。轻点按钮会短暂变暗并回弹，系统开启「减弱动态效果」时只保留明暗反馈。
 
 ## 使用方法
 
@@ -58,7 +63,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 node tests/randomness.cjs
 ```
 
-可选的浏览器测试会检查暂选、图片导出、刷新清空、底栏玻璃范围，以及有无持久化存储或额外网络请求。
+可选的浏览器测试会检查按钮反馈、夜间配色、暂选、图片导出、刷新清空、底栏玻璃范围，以及有无持久化存储或额外网络请求。
 
 ```sh
 npm install --no-save --package-lock=false playwright

@@ -46,7 +46,7 @@
 
 内置每个彩种最近 200 期的发布快照。来源为[中国体彩网](https://www.sporttery.cn/)和[中国福彩网](https://www.cwl.gov.cn/)，以官方公告为准。在线版首次进入智能预测时下载[公开开奖文件](https://github.com/reallwp/lucky-number-studio-cn/blob/draws/draws.json)，也可点击「检查更新」。浏览器仅请求同一份公共文件，网络服务可见正常连接信息，所选玩法、生成结果和暂选池不会发送。随机选号不依赖联网更新。离线文件默认使用内置数据。
 
-[定时任务](.github/workflows/draws.yml)计划北京时间每天 22:37 和次日 06:37 抓取，可能延迟。独立的 draws 分支只保存开奖数据，不更新网页。期号、日期、号码范围、区内重复、与上一版重叠记录一致性检查通过后才发布。访问失败、校验失败或数据倒退时继续使用已有版本，请检查截止期。无需 AI API 或推理服务器。
+[定时任务](.github/workflows/draws.yml)计划北京时间每天 22:37 和次日 06:37 抓取，可能延迟。官方接口不可达时使用 [FutureFortune](https://github.com/ahbencat/futurefortune) 的公开数据镜像（[MIT 许可](docs/FutureFortune-LICENSE.txt)），镜像滞后则保留已有期数。独立的 draws 分支只保存开奖数据，不更新网页。期号、日期、号码范围、区内重复、与上一版重叠记录一致性检查通过后才发布。访问失败、校验失败或数据倒退时继续使用已有版本，请检查截止期。无需 AI API 或推理服务器。
 
 参考了 [FutureFortune](https://github.com/ahbencat/futurefortune) 的分彩种历史整理和定时更新思路，以及 [StatsForecast](https://github.com/Nixtla/statsforecast/blob/main/python/statsforecast/core.py) 的滚动时间窗口验证。页面算法独立实现，运行时不加载这些项目。
 

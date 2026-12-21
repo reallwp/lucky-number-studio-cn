@@ -17,6 +17,19 @@ for(const [name,key] of Object.entries(drawKeys)){
  const bad=structuredClone(rows);bad[0][2]=99;
  assert(!validDraws(g,bad,today));
  assert(!compatible(rows,bad));
+ for(const pick of key==='kl8'?[1,2,3,4,5,6,7,8,9,10]:[0]){
+   const game=pick?{zones:[[80,pick]]}:g;
+   const past=rows.slice(-100);
+   for(let count=1;count<=10;count++){
+     const batch=forecast(game,past,count).tickets;
+     assert.equal(new Set(batch.map(String)).size,count);
+     for(const [j,[size,need]] of scope.zonesFor(game).entries()){
+       const values=batch.flatMap(t=>game.digits?[t[0][j]]:t[j]);
+       assert.equal(new Set(values).size,Math.min(size,need*count),name);
+       if(!game.digits)assert(batch.every(t=>new Set(t[j]).size===need));
+     }
+   }
+ }
  if(key==='kl8')g.zones[0][1]=10;
  const {tickets}=forecast(g,rows.slice(-100),10);
  assert.equal(new Set(tickets.map(String)).size,10);

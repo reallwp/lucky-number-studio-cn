@@ -35,6 +35,7 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   await page.waitForFunction(()=>document.querySelector('#fresh').textContent.includes('失败'));
   assert.equal((await rows()).length,5);
   assert.equal(await text('baseline'),'1.048');
+  assert.match(await text('chances'),/1 注 · 2 元6\.67%5 注 · 10 元32\.28%/);
   const predict=async n=>{
    await page.fill('#count',String(n));
    await page.click('#form .generate');
@@ -42,6 +43,7 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   };
   assert.equal(await page.getAttribute('#count','max'),'10');
   const one=await predict(1);
+  assert.equal(await page.locator('.chanceLine').count(),1);
   const pair=await predict(2);
   assert.equal(one.length,1);
   assert(pair.includes(one[0]));
@@ -62,6 +64,7 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   assert.deepEqual(await page.evaluate(()=>currentRows.map(t=>t.numbers.map(z=>z.join('')).join('+'))),again);
   assert.match(await text('note'),/顺序不代表中奖概率/);
   await click('randomTab');
+  assert.equal(await page.isVisible('#chances'),false);
   assert.deepEqual(await rows(),original);
   assert.equal(await page.inputValue('#bank0'),'2');
   assert.equal(await page.locator('#rows .hold').first().getAttribute('aria-pressed'),'true');
@@ -105,6 +108,9 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
     assert.equal(await page.locator('#mode').isVisible(),false);
     assert.equal(await page.locator('#analysis').isVisible(),true);
     if(await page.locator('#pick').isVisible())await select('pick','10');
+    assert.doesNotMatch(await text('chances'),/undefined|NaN/);
+    assert.equal(await page.locator('.chanceLine').count(),2);
+    if((await text('status')).includes('双色球'))assert.match(await text('chances'),/福运奖.*81\.26%/);
     const keys=await page.locator('#rows .balls').evaluateAll(rows=>rows.map(row=>
       Array.from(row.querySelectorAll('.ball'),b=>b.textContent.padStart(2,'0')).join('')));
     assert.equal(keys.length,10);
@@ -116,6 +122,7 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   await page.fill('#count','10');await page.click('#form .generate');
   assert.equal(await page.locator('#rows .ball').count(),100);
   assert.equal(await text('amount'),'10 注 × 2 元总金额 20 元');
+  assert.match(await text('chances'),/68\.07%/);
   await click('jump');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.emulateMedia({colorScheme:'dark'});

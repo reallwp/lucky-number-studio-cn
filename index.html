@@ -224,6 +224,11 @@ body:has(#imageDialog[open]){overflow:hidden}
 .strategies{display:flex;width:min(100%,410px);margin:0 0 20px;padding:4px;background:var(--face);border:1px solid var(--line);border-radius:19px}
 .strategies button{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:15px;background:transparent;color:var(--muted);font-size:.96rem;font-weight:630}
 .strategies button[aria-pressed=true]{background:var(--button-face);color:#fff;box-shadow:0 2px 5px #8b191923}
+#chances{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;margin-top:16px;font-size:.82rem;color:var(--muted)}
+#chances h3{font-size:.91rem;font-weight:650;color:var(--ink);margin:0 0 6px}
+.chanceLine{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.chanceLine b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:1rem}
+#chances p{margin:6px 0 0}
 #source,#analysis{grid-column:1/-1}
 #source{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:.82rem;color:var(--muted);margin-top:14px;border-top:1px solid var(--line);padding-top:9px}
 #source strong{font-size:.9rem;color:var(--ink)}
@@ -272,7 +277,8 @@ body:has(#imageDialog[open]){overflow:hidden}
 <div class="planOptions" id="options" hidden></div><p class="hint planField" id="planHint" role="status" hidden></p>
 <div class="field"><label for="count"><span id="countName">生成注数</span> <small id="countRange">1–100 注</small></label><div class="step"><button type="button" id="minus" aria-label="减少一注">−</button><input id="count" type="number" min="1" max="100" step="1" required value="5" inputmode="numeric"><button id="more" type="button" aria-label="增加一注">+</button></div></div>
 <output class="cost" id="estimate" for="mode count pick" hidden></output>
-<button class="generate"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 6h2c5 0 8 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 4-2 5-4m3-4c1-2 3-4 5-4h3m-4-4 4 4-4 4"/></svg><span id="generateLabel">随机生成号码</span></button></form>
+<button class="generate"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 6h2c5 0 8 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 4-2 5-4m3-4c1-2 3-4 5-4h3m-4-4 4 4-4 4"/></svg><span id="generateLabel">随机生成号码</span></button>
+<section id="chances" aria-live="polite" aria-atomic="true" hidden></section></form>
 <div class="resultStack"><section class="card results" id="results" aria-labelledby="resultTitle"><div class="resulthead"><div><h2 id="resultTitle" class="headtitle"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1"/></svg>选号结果</h2><div class="sub" id="status" role="status"></div></div><button class="copy" id="copy" type="button"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 8V6a3 3 0 00-3-3H6a3 3 0 00-3 3v7a3 3 0 003 3h2"/></svg><span id="copyLabel" role="status">复制号码</span></button></div><div class="cost" id="amount" hidden></div><div class="manualCopy" hidden id="manualCopy"><label for="numbersText">长按下方号码即可复制</label><textarea id="numbersText" readonly rows="3"></textarea></div><div class="legend" id="legend"></div><div class="rows" id="rows"></div><p class="note" id="note"></p><div class="actions">
   <button id="jump" type="button" hidden>查看回测</button>
   <button id="again" type="submit" form="form"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 6h2c5 0 8 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 4-2 5-4m3-4c1-2 3-4 5-4h3m-4-4 4 4-4 4"/></svg>再随机一组</button>
@@ -294,7 +300,8 @@ body:has(#imageDialog[open]){overflow:hidden}
  <div class="signals" id="signals"></div>
  <details><summary>计算方法与数据来源</summary>
  <p>根据近 100 期的出现频率、近期加权频率和上期出现与否对应的转移频率，按 4∶4∶2 评分。各项都向随机理论值平滑，减少小样本波动。按位玩法分位置计算，七乐彩只统计基本号。</p>
- <p>各区按历史评分轮换组合。增加注数会保留原有组合。预测 2–9 注时随机排列，10 注时按号码升序排列。随机期望按相同玩法、相同注数的理论均值计算。独立公平开奖下，历史走势无法提高单注中奖概率。</p>
+ <p>单注取各区评分靠前的号码。多注先用不同号码，用完再交错分组。按位玩法在同一位置不重复选数。增加注数会保留原有组合。预测 2–9 注时随机排列，10 注时按号码升序排列。随机期望按相同玩法、相同注数的理论均值计算。独立公平开奖下，历史走势无法提高单注中奖概率。</p>
+ <p>概率按公平独立开奖和本站生成的整组单式号码计算，包含任一奖级，不计临时派奖。将所有注都没中奖的概率从 1 中扣除，已考虑各注之间的重叠。暂选、混选或改号后不适用。双色球福运奖是否启用以当期公告为准。</p>
  <p>数据来自中国体彩、中国福彩及江苏体彩、江苏福彩，历史数据另参考 FutureFortune 公开镜像。在线预测页每晚 21 点至午夜在前台每两分钟检查一次，公告可能延迟，请核对截止期号。只下载开奖数据，不发送你的选号。以官方公告为准。</p></details>
 </section>
 <section class="card results" id="shortlist" aria-labelledby="heldTitle" hidden>
@@ -407,12 +414,19 @@ function forecast(g,history,count){
    offset=end;
    return rank;
  });
- // Rotate through the leading candidates to give each ticket a different first zone.
+ // Walk the ranked pool once before reusing a number. On later passes
+ // read full groups by column, keeping the short tail out of the wrap.
  const tickets=Array.from({length:count},(_,i)=>{
    const groups=ranks.map((list,j)=>{
-     const need=zones[j][1];
-     const from=g.digits && j?Math.floor(i/2**j)%list.length:i;
-     return list.slice(from,from+need).map(r=>r.n).sort(ascending);
+     const need=zones[j][1],size=list.length,rows=Math.floor(size/need);
+     return Array.from({length:need},(_,k)=>{
+       const offset=i*need+k;
+       let index=offset%size;
+       for(let pass=1;pass*size<=offset && index<rows*need;pass++){
+         index=(index%need)*rows+Math.floor(index/need);
+       }
+       return list[index].n;
+     }).sort(ascending);
    });
    return g.digits?[groups.flat()]:groups;
  });
@@ -504,10 +518,32 @@ function configurePlan(){
  });
  generate();
 }
+// Percentages generated by scripts/odds.py for the nested forecast groups.
+const prizeOdds={"dlt":[6.670476,13.233595,19.689357,26.037762,32.278811,38.412502,43.563719,47.697906,51.659898,55.58233],"pl3":[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0],"pl5":[0.001,0.002,0.003,0.004,0.005,0.006,0.007,0.008,0.009,0.01],"qxc":[8.146,16.078933,23.7992,31.3072,38.603333,45.688,52.5616,59.224533,65.6772,71.92],"ssq":[6.709453,13.357645,19.944577,26.470248,32.93466,39.335779,45.676044,51.955456,58.174013,64.331716],"fc3d":[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0],"qlc":[3.313685,6.62737,9.941055,13.25474,16.332646,19.302486,22.272325,25.242165,27.728854,30.381373],"k1":[25.0,43.987342,58.349562,69.167857,77.281579,83.339825,87.842575,91.173376,93.625216,95.42093],"k2":[6.012658,11.718977,17.131855,22.263757,27.126722,31.732379,36.091955,40.216286,44.115826,47.800661],"k3":[15.262902,28.491066,39.916043,49.747555,58.175133,65.369658,71.484824,76.658503,81.014038,84.661451],"k4":[25.894675,45.775786,60.870728,72.192542,80.570791,86.678955,91.05863,94.140797,96.264424,97.69263],"k5":[9.667232,18.639398,26.950425,34.633267,41.719921,48.241436,54.22793,59.708598,64.711726,69.264705],"k6":[16.158209,30.283837,42.560109,53.159914,62.24609,69.971705,76.480337,81.906351,86.375173,90.003566],"k7":[18.31602,33.216318,45.345313,55.224976,63.278263,69.848067,75.212526,79.597428,83.18625,86.128314],"k8":[19.060404,34.390076,46.726797,56.660846,64.664582,71.116011,76.31756,80.510988,83.889175,86.60536],"k9":[21.679905,38.773017,52.253338,62.889127,71.286802,77.925632,83.185268,87.367752,90.634941,92.777065],"k10":[11.045058,20.780184,29.360216,36.920749,43.58037,49.44257,54.597369,59.122671,63.896695,68.068613],"bonus":[11.66118,22.569269,32.731038,42.153258,50.842702,58.318135,64.862084,70.861834,76.326324,81.258194]};
+function showChances(n){
+ const game=drawKeys[currentGame()],pick=+$('pick').value;
+ const odds=prizeOdds[game==='kl8'?'k'+pick:game];
+ const pct=x=>x.toFixed(game==='pl5'?3:2)+'%';
+ const line=i=>'<div class="chanceLine"><span>'+i+' 注 · '+2*i+' 元</span><b>'+pct(odds[i-1])+'</b></div>';
+ const direct='直选须按位全中。相同预算下，不同号码比同号倍投覆盖更多结果。';
+ const tips={
+   dlt:'多注分散前后区，追加不提高中奖概率。',
+   ssq:'常规奖级见上表。多注优先分散蓝球和红球。',
+   pl3:direct,pl5:direct,fc3d:direct,
+   qxc:'末位单独命中也有奖。多注选不同末位，能覆盖更多结果。',
+   qlc:'至少中 4 个基本号才有奖。多注尽量减少基本号重叠。',
+   kl8:'选'+pick+'按本玩法奖级计算。'+(pick>=7?'全不中也有 2 元奖。':'')+(pick>1?'多注尽量分散号码。':'同号倍投不增加中奖机会。')
+ };
+ const bonus=game==='ssq'?'<p>设福运奖时，单注 '+pct(prizeOdds.bonus[0])+(n>1?'，'+n+' 注 '+pct(prizeOdds.bonus[n-1]):'')+'。</p>':'';
+ $('chances').innerHTML='<h3>至少一注中奖的理论概率</h3>'+line(1)+(n>1?line(n):'')+bonus+
+   '<p>'+tips[game]+'</p><p>单注更省钱，多注更容易中任一奖，每注概率不变。中小奖仍可能亏损。</p>';
+}
 function updateEstimate(){
  const count=$('count'),estimate=$('estimate');
  estimate.hidden=!count.validity.valid || !betsPerGroup;
+ $('chances').hidden=!smart||estimate.hidden;
  if(estimate.hidden){estimate.replaceChildren();return}
+ if(smart)showChances(count.valueAsNumber);
  const total=count.valueAsNumber*betsPerGroup;
  const basic=(total*2).toLocaleString('zh-CN');
  estimate.innerHTML='<span>'+total.toLocaleString('zh-CN')+' 注 × 2 元</span><strong>总金额 '+basic+' 元</strong>';

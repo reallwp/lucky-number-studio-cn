@@ -12,6 +12,7 @@ fi
 node tests/randomness.cjs
 node tests/draws.cjs
 node tests/forecast.cjs
+python3 scripts/odds.py
 sha=$(git rev-parse HEAD)
 remote=$(git remote get-url --push origin)
 case "$remote" in

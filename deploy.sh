@@ -10,6 +10,7 @@ if [ "$(git branch --show-current)" != main ] || [ -n "$(git status --porcelain)
   exit 1
 fi
 node tests/randomness.cjs
+node tests/draws.cjs
 node tests/forecast.cjs
 sha=$(git rev-parse HEAD)
 remote=$(git remote get-url --push origin)
@@ -32,9 +33,9 @@ fi
 echo "https://github.com/$repo/commit/$sha"
 [ "$1" != sync ] || exit 0
 
-# Deploy only the page from the verified commit.
+# Only publish the site and its read-only public draw endpoint.
 site=$(mktemp -d)
-trap 'rm -f "$site/index.html"; rmdir "$site"' EXIT
-git show "$sha:index.html" > "$site/index.html"
+trap 'rm -f "$site/index.html" "$site/vercel.json" "$site/api/draws.js"; rmdir "$site/api" "$site"' EXIT
+git archive "$sha" index.html api/draws.js vercel.json | tar -x -C "$site"
 if [ "$1" = production ]; then set -- --prod; else set --; fi
 vercel deploy "$site" --project "${VERCEL_PROJECT:-lucky-number-studio-cn}" --meta "publicCommit=$sha" "$@"

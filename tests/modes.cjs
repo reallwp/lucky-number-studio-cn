@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const {chromium,webkit,devices}=require('playwright');
 const mobile=process.argv[2]==='webkit';
 const origin='https://lottery.test';
+const live=origin+'/api/draws';
 const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/draws/draws.json';
 (async()=>{
  const browser=await (mobile?webkit:chromium).launch(mobile?{}:{executablePath:process.env.CHROME_PATH});
@@ -17,6 +18,7 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
    requests.push([request.method(),request.url(),request.postData()]);
    return response?route.fulfill({json:response,headers:{'access-control-allow-origin':'*'}}):route.abort();
   });
+  await page.clock.install({time:new Date('2026-12-21T13:30:00Z')});
   await page.goto(origin);
   const click=id=>page.locator('#'+id).click();
   const text=id=>page.locator('#'+id).textContent();
@@ -74,6 +76,18 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   response=data;
   await click('refresh');
   await page.waitForFunction(()=>document.querySelector('#fresh').textContent.includes('已核对'));
+  assert.match(await text('fresh'),/暂无今晚数据/);
+  response=structuredClone(data);
+  response.dlt.shift();
+  response.dlt.push(['26146','2026-12-21',2,11,15,21,25,2,12]);
+  await page.clock.fastForward(120000);
+  await page.waitForFunction(()=>document.querySelector('#cutoff').textContent.includes('26146'));
+  assert.doesNotMatch(await text('fresh'),/暂无今晚数据/);
+  assert.equal(await page.locator('#held .row').count(),2);
+  response=data;
+  await page.clock.fastForward(120000);
+  await page.waitForFunction(()=>document.querySelector('#fresh').textContent.includes('校验失败'));
+  assert.match(await text('cutoff'),/26146/);
   for(const kind of ['体彩','福彩']){
    await type(kind);
    for(const opt of await page.locator('.gameOption').all()){
@@ -100,7 +114,8 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   }
   await click('randomTab');
   assert.deepEqual(await rows(),original);
-  assert.deepEqual(requests,Array(3).fill(['GET',draws,null]));
+  await page.clock.fastForward(120000);
+  assert.deepEqual(requests,[live,draws,live,live,live,live].map(url=>['GET',url,null]));
   assert.deepEqual(errors,[]);
   console.log('PASS',process.argv[2],'mode isolation, eight forecasts, backtest, validation, offline, no ticket uploads');
  }finally{await browser.close()}

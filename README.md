@@ -44,9 +44,11 @@
 
 ### 数据与隐私
 
-内置每个彩种最近 200 期的发布快照。来源为[中国体彩网](https://www.sporttery.cn/)和[中国福彩网](https://www.cwl.gov.cn/)，以官方公告为准。在线版首次进入智能预测时下载[公开开奖文件](https://github.com/reallwp/lucky-number-studio-cn/blob/draws/draws.json)，也可点击「检查更新」。浏览器仅请求同一份公共文件，网络服务可见正常连接信息，所选玩法、生成结果和暂选池不会发送。随机选号不依赖联网更新。离线文件默认使用内置数据。
+页面内置每个彩种 200 期的离线快照。在线版进入智能预测或回到前台时自动检查，间隔至少 1 分钟。北京时间 21:00 至午夜，处于前台的预测页每 2 分钟检查一次，也可手动检查。随机选号不触发请求。每次请求统一获取八个彩种的公开数据，不发送所选玩法、生成号码与暂选池。
 
-[定时任务](.github/workflows/draws.yml)计划北京时间每天 22:37 和次日 06:37 抓取，可能延迟。官方接口不可达时使用 [FutureFortune](https://github.com/ahbencat/futurefortune) 的公开数据镜像（[MIT 许可](docs/FutureFortune-LICENSE.txt)），镜像滞后则保留已有期数。独立的 draws 分支只保存开奖数据，不更新网页。期号、日期、号码范围、区内重复、与上一版重叠记录一致性检查通过后才发布。访问失败、校验失败或数据倒退时继续使用已有版本，请检查截止期。无需 AI API 或推理服务器。
+- [本站接口](api/draws.js)按需读取[公开开奖文件](https://github.com/reallwp/lucky-number-studio-cn/blob/draws/draws.json)，并行查询[中国体彩](https://www.sporttery.cn/)和[中国福彩](https://www.cwl.gov.cn/)，访问失败时尝试[江苏体彩](https://www.js-lottery.com/)及[江苏福彩](https://www.jslottery.com/)。边缘缓存 60 秒。本站接口不可用时，网页直接读取公开开奖文件。
+- [GitHub 定时任务](.github/workflows/draws.yml)计划每天北京时间 21:12 至 22:57 每 5 分钟检查新期，23:37 和次日 06:37 核对完整的 200 期。完整核对时若官方接口不可达，使用 [FutureFortune](https://github.com/ahbencat/futurefortune) 公开镜像（[MIT 许可](docs/FutureFortune-LICENSE.txt)）。只有通过校验且内容变化才更新独立的 draws 分支，不触发网页部署。
+- 网页逐彩种校验期号、日期、号码范围、区内重复和历史重叠记录，不覆盖已知新数据。自动更新只在当前彩种出现新期时重算预测，暂选池保留。公告发布、任务排队或网络可能延迟，无法保证开奖后 10 分钟内更新，请以截止期号及官方公告为准。
 
 参考了 [FutureFortune](https://github.com/ahbencat/futurefortune) 的分彩种历史整理和定时更新思路，以及 [StatsForecast](https://github.com/Nixtla/statsforecast/blob/main/python/statsforecast/core.py) 的滚动时间窗口验证。页面算法独立实现，运行时不加载这些项目。
 
@@ -82,6 +84,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 ```sh
 node tests/randomness.cjs
+node tests/draws.cjs
 node tests/forecast.cjs
 ```
 
@@ -96,11 +99,11 @@ node tests/modes.cjs chromium
 node tests/modes.cjs webkit
 ```
 
-维护者可用 Python 3 和 curl 执行 `python3 scripts/draws.py`，在当前目录生成 draws.json，再执行 `node tests/forecast.cjs draws.json`。Fork 自行更新时须先建立仅含 draws.json 的 draws 分支，并将页面中的原始文件地址改成自己的仓库。
+维护者可用 Python 3 和 curl 执行 `python3 scripts/draws.py`，在当前目录生成 draws.json，再执行 `node tests/forecast.cjs draws.json`。Fork 自行更新时须先建立仅含 draws.json 的 draws 分支，并将页面及 api/draws.js 中的原始文件地址改成自己的仓库。
 
 ## 部署与开源同步
 
-静态托管只需将 `index.html` 放到网站根目录，无需构建。
+纯静态托管只需 `index.html`，自动回退到公开开奖文件。要启用本站实时查询，请同时部署 `api/draws.js` 和 `vercel.json`。
 
 维护者使用 [GitHub CLI](https://cli.github.com/) 和 [Vercel CLI](https://vercel.com/docs/cli) 登录各自账号。确保 `origin` 指向自己有写入权限的公开 GitHub 仓库。Fork 后请将 `VERCEL_PROJECT` 设为自己的 Vercel 项目名称，并确认当前团队。
 
@@ -112,6 +115,6 @@ node tests/modes.cjs webkit
 ./deploy.sh production   # 同步后部署正式版
 ```
 
-脚本先运行随机算法和回测测试，确认仓库公开，推送提交并核对远端 `main` 的提交哈希。任一步失败都会停止发布。校验通过后，从该提交提取 `index.html` 交给 Vercel，并用 `publicCommit` 标记源码版本。
+脚本先运行随机算法和回测测试，确认仓库公开，推送提交并核对远端 `main` 的提交哈希。任一步失败都会停止发布。校验通过后，从该提交提取 `index.html`、`api/draws.js` 和 `vercel.json` 交给 Vercel，并用 `publicCommit` 标记源码版本。
 
 只有通过该脚本发布才会自动执行上述检查。手动上传或在 Vercel 控制台重新部署不会回写 GitHub。请勿提交密钥、个人选号记录、导出的票图或本机配置。

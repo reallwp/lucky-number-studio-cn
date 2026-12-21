@@ -88,6 +88,14 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   await page.clock.fastForward(120000);
   await page.waitForFunction(()=>document.querySelector('#fresh').textContent.includes('校验失败'));
   assert.match(await text('cutoff'),/26146/);
+  const nine=await predict(9);
+  assert.notEqual((await predict(9))[0],nine[0]);
+  assert.match(await text('note'),/随机排列/);
+  const ten=await predict(10);
+  assert(nine.every(row=>ten.includes(row)));
+  assert.deepEqual(await predict(10),ten);
+  assert.match(await text('note'),/升序排列/);
+  assert.deepEqual(await page.evaluate(()=>copyText.split('\n').slice(1).map(s=>s.replaceAll(' ',''))),ten);
   for(const kind of ['体彩','福彩']){
    await type(kind);
    for(const opt of await page.locator('.gameOption').all()){
@@ -97,6 +105,10 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
     assert.equal(await page.locator('#mode').isVisible(),false);
     assert.equal(await page.locator('#analysis').isVisible(),true);
     if(await page.locator('#pick').isVisible())await select('pick','10');
+    const keys=await page.locator('#rows .balls').evaluateAll(rows=>rows.map(row=>
+      Array.from(row.querySelectorAll('.ball'),b=>b.textContent.padStart(2,'0')).join('')));
+    assert.equal(keys.length,10);
+    assert.deepEqual(keys,[...keys].sort());
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
   }

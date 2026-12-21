@@ -294,7 +294,7 @@ body:has(#imageDialog[open]){overflow:hidden}
  <div class="signals" id="signals"></div>
  <details><summary>计算方法与数据来源</summary>
  <p>根据近 100 期的出现频率、近期加权频率和上期出现与否对应的转移频率，按 4∶4∶2 评分。各项都向随机理论值平滑，减少小样本波动。按位玩法分位置计算，七乐彩只统计基本号。</p>
- <p>各区按历史评分轮换组合。增加注数会保留原有组合，每次预测会打乱各注的显示顺序。随机期望按相同玩法、相同注数的理论均值计算。独立公平开奖下，历史走势无法提高单注中奖概率。</p>
+ <p>各区按历史评分轮换组合。增加注数会保留原有组合。预测 2–9 注时随机排列，10 注时按号码升序排列。随机期望按相同玩法、相同注数的理论均值计算。独立公平开奖下，历史走势无法提高单注中奖概率。</p>
  <p>数据来自中国体彩、中国福彩及江苏体彩、江苏福彩，历史数据另参考 FutureFortune 公开镜像。在线预测页每晚 21 点至午夜在前台每两分钟检查一次，公告可能延迟，请核对截止期号。只下载开奖数据，不发送你的选号。以官方公告为准。</p></details>
 </section>
 <section class="card results" id="shortlist" aria-labelledby="heldTitle" hidden>
@@ -724,6 +724,7 @@ function generate(saved){
  }
  if(!$('count').checkValidity()){clearResult('请输入 1–'+$('count').max+' 之间的整数');return}
  const count=$('count').valueAsNumber;
+ const shuffle=smart && count>1 && count<10;
  let batch;
  if(smart){
    const rows=historyData[drawKeys[name]];
@@ -732,14 +733,14 @@ function generate(saved){
    batch=tickets;
    showReport(g,rows,count,ranks);
    $('jump').disabled=false;
-   $('note').textContent='基于 '+rows[199][0]+' 期及此前数据，仅供下一期参考。'+(count>1?'各注随机排列，顺序不代表中奖概率。':'');
+   $('note').textContent='基于 '+rows[199][0]+' 期及此前数据，仅供下一期参考。'+(count>1?(shuffle?'各注随机排列':'各注按号码升序排列')+'，顺序不代表中奖概率。':'');
  }else try{
    batch=Array.from({length:count},()=>single?ticket(g):drawPlan(parts)).sort(compare);
  }
  catch{clearResult('安全随机源不可用，请在现代浏览器中打开。');return}
  const groups=single?[]:parts.flatMap(p=>(p.banked?[p.label+'胆码',p.label+'拖码']:[p.label]).map(label=>({label,alt:p.alt})));
  let formatted=batch.map(t=>t.map(zone=>zone.map(n=>g.digits?String(n):String(n).padStart(2,'0'))));
- if(smart && count>1){
+ if(shuffle){
    try{
      const order=samplePool(count,count,0);
      // 连续预测时换一注排在首行，尤其是只有两注时。

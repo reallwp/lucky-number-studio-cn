@@ -77,20 +77,33 @@ function additions(prior,latest){
  return newer;
 }
 
-async function update(data,failed=[]){
+async function siteDraws(){
+ const response=await fetch('https://lucky-number-studio-cn.vercel.app/api/draws',{signal:AbortSignal.timeout(15000)});
+ if(!response.ok)throw Error('Site HTTP '+response.status);
+ const rows=await response.json();
+ for(const key of (response.headers.get('X-Draws-Fallback')||'').split(','))delete rows[key];
+ return rows;
+}
+
+async function update(data,failed=[],useSite=false){
+ // The GitHub runner can use the Hong Kong endpoint. The endpoint never calls itself.
+ const site=useSite&&siteDraws();
  const regional=provincialWelfare();
  await Promise.all(Object.keys({...sports,...welfare}).map(async key=>{
    const prior=data[key];
    const backup=sports[key]?provincialSport(key):regional.then(rows=>rows[key]);
-   const results=await Promise.allSettled([national(key),backup].map(async source=>additions(prior,await source)));
-   const [a,b]=results.filter(r=>r.status==='fulfilled').map(r=>r.value);
+   const sources=[national(key),backup];
+   if(site)sources.push(site.then(rows=>rows[key]));
+   const results=await Promise.allSettled(sources.map(async source=>additions(prior,await source)));
+   const valid=results.filter(r=>r.status==='fulfilled').map(r=>r.value);
+   const newer=valid.sort((a,b)=>b.length-a.length)[0];
    const conflict=results.some(r=>r.reason?.message==='Conflicting draw');
-   if(!a || conflict || (b && a.some((row,i)=>b[i]&&String(row)!==String(b[i])))){
-     console.warn(key,a?'Sources disagree':results.map(r=>r.reason.message).join(' / '));
+   if(!newer || conflict || valid.some(rows=>rows.some((row,i)=>String(row)!==String(newer[i])))){
+     console.warn(key,newer?'Sources disagree':results.map(r=>r.reason.message).join(' / '));
      failed.push(key);
      return;
    }
-   const newer=b?.length>a.length?b:a;
+   if(site&&newer===results[2].value)console.log(key,'verified via site');
    if(newer.length)data[key]=prior.concat(newer).slice(-200);
  }));
  return data;
@@ -110,7 +123,8 @@ module.exports.update=update;
 
 if(require.main===module){
  const fs=require('node:fs');
- update(JSON.parse(fs.readFileSync(process.argv[2],'utf8'))).then(data=>{
+ const useSite=process.env.GITHUB_REPOSITORY==='reallwp/lucky-number-studio-cn';
+ update(JSON.parse(fs.readFileSync(process.argv[2],'utf8')),[],useSite).then(data=>{
    for(const [key,rows] of Object.entries(data))console.log(key,rows.at(-1)[0],rows.at(-1)[1]);
    fs.writeFileSync('draws.json',JSON.stringify(data)+'\n');
  });

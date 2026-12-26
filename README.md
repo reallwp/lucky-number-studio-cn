@@ -56,7 +56,7 @@
 页面内置每个彩种 200 期的离线快照。在线版进入智能预测或回到前台时自动检查，间隔至少 1 分钟。北京时间 21:00 至午夜，处于前台的预测页每 2 分钟检查一次，也可手动检查。随机选号不触发请求。每次请求统一获取八个彩种的公开数据，不发送所选玩法、生成号码与暂选池。
 
 - [本站接口](api/draws.js)按需读取[公开开奖文件](https://github.com/reallwp/lucky-number-studio-cn/blob/draws/draws.json)，文件直连失败时改用 GitHub 内容接口。并行查询[中国体彩](https://www.sporttery.cn/)、[中国福彩](https://www.cwl.gov.cn/)、[江苏体彩](https://www.js-lottery.com/)及[江苏福彩](https://www.jslottery.com/)。每个彩种取期号连续的较新结果，同期冲突则保留存档。边缘缓存 60 秒。本站接口不可用时，网页直接读取公开开奖文件。
-- [GitHub 定时任务](.github/workflows/draws.yml)计划每天北京时间 21:12 至 22:57 每 5 分钟检查新期，23:37 和次日 06:37 核对完整的 200 期。完整核对时若官方接口不可达，使用 [FutureFortune](https://github.com/ahbencat/futurefortune) 公开镜像（[MIT 许可](docs/FutureFortune-LICENSE.txt)）。只有通过校验且内容变化才更新独立的 draws 分支，不触发网页部署。
+- [GitHub 定时任务](.github/workflows/draws.yml)计划每天北京时间 21:12 至 22:57 每 5 分钟检查新期，23:37 和次日 06:37 核对完整的 200 期。晚间任务同时核对本站香港接口的实时结果，跳过使用旧存档的彩种，避免云端直连超时漏更。完整核对时若官方接口不可达，使用 [FutureFortune](https://github.com/ahbencat/futurefortune) 公开镜像（[MIT 许可](docs/FutureFortune-LICENSE.txt)）。只有通过校验且内容变化才更新独立的 draws 分支，不触发网页部署。
 - 网页逐彩种校验期号、日期、号码范围、区内重复和历史重叠记录，不覆盖已知新数据。浏览器仅缓存公开开奖数据，不记录个人选号。实时源不可用时，按彩种标明使用存档。自动更新只在当前彩种出现新期时重算预测，暂选池保留。公告发布、任务排队或网络可能延迟，无法保证开奖后 10 分钟内更新，请以截止期号及官方公告为准。
 
 参考了 [FutureFortune](https://github.com/ahbencat/futurefortune) 的分彩种历史整理和定时更新思路，以及 [StatsForecast](https://github.com/Nixtla/statsforecast/blob/main/python/statsforecast/core.py) 的滚动时间窗口验证。页面算法独立实现，运行时不加载这些项目。

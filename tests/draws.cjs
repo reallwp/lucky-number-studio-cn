@@ -5,9 +5,14 @@ const latest=['26146','2026-12-21',2,11,15,21,25,2,12];
 const result=row=>({lotteryGameName:'超级大乐透',lotteryDrawNum:row[0],lotteryDrawTime:row[1],lotteryDrawResult:row.slice(2).join(' ')});
 const old=prior.dlt.at(-1);
 let rawAvailable=true;
+let siteCalls=0;
 let regional=[latest,old];
 let national=[result(latest),result(old)];
 global.fetch=async url=>{
+ if(url.endsWith('/api/draws')){
+   siteCalls++;
+   return Response.json({dlt:[...prior.dlt.slice(1),latest]});
+ }
  if(url.startsWith('https://api.github.com/'))return Response.json({content:Buffer.from(JSON.stringify(prior)).toString('base64')});
  if(rawAvailable&&url.startsWith('https://raw.githubusercontent.com/'))return Response.json(prior);
  if(url.includes('gameNo=85&')&&national)return Response.json({value:{list:national}});
@@ -38,6 +43,9 @@ global.fetch=async url=>{
    assert.deepEqual(await api.update(structuredClone(prior)),res.data);
    regional=[['26147','2026-12-23',2,17,18,23,32,5,12]];
    assert.deepEqual(await api.update(structuredClone(prior)),prior);
+   assert.equal(siteCalls,0);
+   assert.deepEqual(await api.update(structuredClone(prior),[],true),res.data);
+   assert.equal(siteCalls,1);
  }finally{console.warn=warn}
  console.log('PASS: live draws, fallback, conflicting overlap, isolated source failure');
 })().catch(e=>{console.error(e);process.exitCode=1});

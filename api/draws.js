@@ -80,9 +80,8 @@ function additions(prior,latest){
 async function siteDraws(){
  const response=await fetch('https://lucky-number-studio-cn.vercel.app/api/draws',{signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('Site HTTP '+response.status);
- const rows=await response.json();
- for(const key of (response.headers.get('X-Draws-Fallback')||'').split(','))delete rows[key];
- return rows;
+ // The stored snapshot may be ahead of GitHub even when live sources time out.
+ return response.json();
 }
 
 async function update(data,failed=[],useSite=false){
@@ -109,17 +108,86 @@ async function update(data,failed=[],useSite=false){
  return data;
 }
 
+// [count, minimum, maximum]. Single-position zones may repeat across positions.
+const digit=[1,0,9],three=[digit,digit,digit];
+const zones={dlt:[[5,1,35],[2,1,12]],pl3:three,pl5:[...three,digit,digit],
+ qxc:[...three,...three,[1,0,14]],ssq:[[6,1,33],[1,1,16]],fc3d:three,qlc:[[7,1,30]],kl8:[[20,1,80]]};
+
+function valid(key,rows,today){
+ if(!Array.isArray(rows)||rows.length!==200)return false;
+ return rows.every((row,i)=>{
+   if(!Array.isArray(row))return false;
+   const [id,date,...balls]=row;
+   if(typeof id!=='string'||!(sports[key]?/^\d{5}$/:/^20\d{5}$/).test(id)
+      ||typeof date!=='string'||!/^20\d\d-\d\d-\d\d$/.test(date)||date>today
+      ||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date
+      ||id.slice(-5,-3)!==date.slice(2,4)||+id.slice(-3)<1||+id.slice(-3)>366)return false;
+   if(i){
+     const [prev,day]=rows[i-1];
+     if(day>=date||(day.slice(0,4)===date.slice(0,4)?+id!==+prev+1:!id.endsWith('001')))return false;
+   }
+   for(const [n,min,max] of zones[key]){
+     const group=balls.splice(0,n);
+     if(new Set(group).size!==n||group.some(x=>!Number.isInteger(x)||x<min||x>max))return false;
+   }
+   return !balls.length;
+ });
+}
+
+const path='draws-v1.json';
+async function readSaved(){
+ if(!process.env.BLOB_READ_WRITE_TOKEN)return null;
+ const file=await require('@vercel/blob').get(path,{access:'private',useCache:false,abortSignal:AbortSignal.timeout(3500)});
+ if(!file)return null;
+ return {data:await new Response(file.stream).json(),etag:file.blob.etag};
+}
+
+async function sync(write=false,storage=readSaved){
+ const today=new Date(Date.now()+28800000).toISOString().slice(0,10);
+ const [archiveResult,savedResult]=await Promise.allSettled([readArchive(),storage()]);
+ if(write&&savedResult.status==='rejected')throw savedResult.reason;
+ const saved=savedResult.value,archiveData=archiveResult.value;
+ const data={},failed=[];
+ for(const key of Object.keys(zones)){
+   const stored=saved?.data?.[key],base=archiveData?.[key];
+   if(valid(key,stored,today)){
+     data[key]=stored;
+     if(valid(key,base,today)&&+base.at(-1)[0]>+stored.at(-1)[0]){
+       const known=new Map(stored.map(row=>[row[0],String(row)]));
+       if(base.every(row=>!known.has(row[0])||known.get(row[0])===String(row)))data[key]=base;
+     }
+   }else if(valid(key,base,today))data[key]=base;
+   else throw Error('Missing verified archive for '+key);
+ }
+ const prior={...data};
+ await update(data,failed);
+ for(const key of Object.keys(data)){
+   if(data[key]!==prior[key]&&!valid(key,data[key],today)){
+     data[key]=prior[key];
+     failed.push(key);
+   }
+ }
+ const changed=Object.keys(data).some(key=>saved?.data?.[key]?.at(-1)?.[0]!==data[key].at(-1)[0]);
+ if(write&&changed){
+   await require('@vercel/blob').put(path,JSON.stringify(data),{
+     access:'private',contentType:'application/json',addRandomSuffix:false,
+     ...(saved?{ifMatch:saved.etag}:{allowOverwrite:false})
+   });
+ }
+ return {data,failed,changed};
+}
+
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return res.status(405).end();
  try{
-   const failed=[];
-   const data=await update(await readArchive(),failed);
+   const {data,failed}=await sync();
    if(failed.length)res.setHeader('X-Draws-Fallback',failed.join(','));
    res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
    res.status(200).json(data);
  }catch(e){console.warn('Archive unavailable',e.message);res.status(503).end()}
 };
 module.exports.update=update;
+module.exports.sync=sync;
 
 if(require.main===module){
  const fs=require('node:fs');

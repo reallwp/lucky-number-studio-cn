@@ -4,7 +4,7 @@
 
 [在线选号](https://www.mustberich.top/) · [MIT 许可证](LICENSE)
 
-纯 HTML、CSS 和 JavaScript，运行时无第三方依赖。页面适配桌面和手机，支持浅色、深色和减少动态效果。号码在本机生成，网页不上传号码、不保存历史。移动端底栏保留液态玻璃切换动画，其他区域使用不透明背景。
+前端使用原生 HTML、CSS 和 JavaScript，云端定时同步使用 Vercel Queues 和 Blob。页面适配桌面和手机，支持浅色、深色和减少动态效果。号码在本机生成，网页不上传号码、不保存历史。移动端底栏保留液态玻璃切换动画，其他区域使用不透明背景。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/preview-dark.png">
@@ -129,6 +129,6 @@ node tests/modes.cjs webkit
 ./deploy.sh production   # 同步后部署正式版
 ```
 
-脚本先运行随机算法和回测测试，确认仓库公开，推送提交并核对远端 `main` 的提交哈希。任一步失败都会停止发布。校验通过后，从该提交提取 网页、同步函数、依赖清单与 Vercel 配置 交给 Vercel，并用 `publicCommit` 标记源码版本。
+脚本先运行随机算法和回测测试，确认仓库公开，推送提交并核对远端 `main` 的提交哈希。任一步失败都会停止发布。校验通过后，从该提交提取网页、同步函数、依赖清单与 Vercel 配置交给 Vercel，并用 `publicCommit` 标记源码版本。
 
 只有通过该脚本发布才会自动执行上述检查。手动上传或在 Vercel 控制台重新部署不会回写 GitHub。请勿提交密钥、个人选号记录、导出的票图或本机配置。

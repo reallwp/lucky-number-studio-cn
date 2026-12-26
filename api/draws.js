@@ -80,8 +80,10 @@ function additions(prior,latest){
 async function siteDraws(){
  const response=await fetch('https://lucky-number-studio-cn.vercel.app/api/draws',{signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('Site HTTP '+response.status);
- // The stored snapshot may be ahead of GitHub even when live sources time out.
- return response.json();
+ const data=await response.json();
+ // Archive only confirmed rows so a later correction cannot be blocked by overlap checks.
+ for(const key of (response.headers.get('X-Draws-Pending')||'').split(','))delete data[key];
+ return data;
 }
 
 async function update(data,failed=[],useSite=false){
@@ -142,7 +144,18 @@ async function readSaved(){
  return {data:await new Response(file.stream).json(),etag:file.blob.etag};
 }
 
-async function sync(write=false,storage=readSaved){
+function provisional(data,previous,reports,today){
+ const pending={};
+ for(const key of Object.keys(zones)){
+   const prior=data[key],candidate=reports[key];
+   const row=candidate?.[1]===today?candidate:previous?.[key];
+   if(!row||row[1]<=prior.at(-1)[1])continue;
+   if(valid(key,[...prior.slice(1),row],today))pending[key]=row;
+ }
+ return pending;
+}
+
+async function sync(write=false,storage=readSaved,check=false){
  const today=new Date(Date.now()+28800000).toISOString().slice(0,10);
  const [archiveResult,savedResult]=await Promise.allSettled([readArchive(),storage()]);
  if(write&&savedResult.status==='rejected')throw savedResult.reason;
@@ -160,6 +173,13 @@ async function sync(write=false,storage=readSaved){
    else throw Error('Missing verified archive for '+key);
  }
  const prior={...data};
+ const now=new Date(Date.now()+28800000);
+ const due=Object.keys(zones).some(key=>{
+   const days={dlt:'136',qxc:'250',ssq:'240',qlc:'135'}[key];
+   return (!days||days.includes(now.getUTCDay()))&&data[key].at(-1)[1]<today;
+ });
+ const live=now.getUTCHours()*60+now.getUTCMinutes()>=1270;
+ const reports=check||(live&&due)?require('../lib/bulletins').bulletins(read):{};
  await update(data,failed);
  for(const key of Object.keys(data)){
    if(data[key]!==prior[key]&&!valid(key,data[key],today)){
@@ -167,20 +187,27 @@ async function sync(write=false,storage=readSaved){
      failed.push(key);
    }
  }
- const changed=Object.keys(data).some(key=>saved?.data?.[key]?.at(-1)?.[0]!==data[key].at(-1)[0]);
+ const previous=saved?.data?._pending||{};
+ const latest=await reports;
+ const matched=Object.keys(latest).filter(key=>String(data[key]?.at(-1))===String(latest[key]));
+ const pending=provisional(data,previous,latest,today);
+ const changed=JSON.stringify(previous)!==JSON.stringify(pending)||
+   Object.keys(data).some(key=>saved?.data?.[key]?.at(-1)?.[0]!==data[key].at(-1)[0]);
  if(write&&changed){
-   await require('@vercel/blob').put(path,JSON.stringify(data),{
+   await require('@vercel/blob').put(path,JSON.stringify({...data,_pending:pending}),{
      access:'private',contentType:'application/json',addRandomSuffix:false,
      ...(saved?{ifMatch:saved.etag}:{allowOverwrite:false})
    });
  }
- return {data,failed,changed};
+ for(const [key,row] of Object.entries(pending))data[key]=[...data[key].slice(1),row];
+ return {data,failed,changed,matched,pending:Object.keys(pending)};
 }
 
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return res.status(405).end();
  try{
-   const {data,failed}=await sync();
+   const {data,failed,pending}=await sync();
+   if(pending.length)res.setHeader('X-Draws-Pending',pending.join(','));
    if(failed.length)res.setHeader('X-Draws-Fallback',failed.join(','));
    res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
    res.status(200).json(data);
@@ -188,6 +215,7 @@ module.exports=async(req,res)=>{
 };
 module.exports.update=update;
 module.exports.sync=sync;
+module.exports.provisional=provisional;
 
 if(require.main===module){
  const fs=require('node:fs');

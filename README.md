@@ -56,6 +56,8 @@
 页面内置每个彩种 200 期的离线快照。在线版进入智能预测或回到前台时自动检查，间隔至少 1 分钟。北京时间 21:00 至午夜，处于前台的预测页每 2 分钟检查一次，也可手动检查。随机选号不触发请求。每次请求统一获取八个彩种的公开数据，不发送所选玩法、生成号码与暂选池。
 
 - [本站接口](api/draws.js)按需读取[公开开奖文件](https://github.com/reallwp/lucky-number-studio-cn/blob/draws/draws.json)，文件直连失败时改用 GitHub 内容接口。并行查询[中国体彩](https://www.sporttery.cn/)、[中国福彩](https://www.cwl.gov.cn/)、[江苏体彩](https://www.js-lottery.com/)及[江苏福彩](https://www.jslottery.com/)。每个彩种取期号连续的较新结果，同期冲突则保留存档。边缘缓存 60 秒。本站接口不可用时，网页直接读取公开开奖文件。
+- 晚间官方数据尚未到齐时，同时核对 [500 彩票网](https://kaijiang.500star.com/)、[乐彩网](https://www.17500.cn/kj/index.html) 和 [一定牛](https://www.ydniu.com/) 的公开开奖栏。至少两家彩种、期号、完整基本号码一致，至少一家明确日期，且通过日期、连续期号、号码范围及重复检查后，显示“第三方交叉核对，待官方确认”。不采集文章推荐或模拟试机号。不同网站可能共用上游数据，不能保证提前发布的结果正确。
+- 暂报单独存放，不写入浏览器长期缓存或 GitHub 已确认记录。官方同一期数据抵达后自动替换，若号码不同则重新计算当前预测，暂选池不变。
 - [云端排程](api/schedule.js)由 Vercel Cron 在北京时间 20 点这一小时内触发，向 Vercel Queues 提前投递当天 21:10–23:30 每分钟一次的检查，共 141 次。按目标分钟去重，批量发送失败最多尝试三次。[消费函数](api/minute.js)执行失败可重试，超过三分钟的积压任务跳过。无须打开网页或启动本机。
 - 私有 Vercel Blob 保存八个彩种各 200 期公开开奖数据。仅内容更新时写入，使用 ETag 防止并发覆盖。预测页读取云端快照、GitHub 存档并核对实时来源。上游网络、公告发布、平台调度和免费额度均可能影响时间，目标为官方数据可读后 5–10 分钟内显示。
 - [GitHub 定时任务](.github/workflows/draws.yml)计划每天北京时间 21:12 至 22:57 每 5 分钟检查新期，23:37 和次日 06:37 核对完整的 200 期。晚间任务同时核对本站香港接口的实时结果，核对云端快照中领先的期号，不以较旧记录覆盖新期。完整核对时若官方接口不可达，使用 [FutureFortune](https://github.com/ahbencat/futurefortune) 公开镜像（[MIT 许可](docs/FutureFortune-LICENSE.txt)）。只有通过校验且内容变化才更新独立的 draws 分支，不触发网页部署。
@@ -98,6 +100,7 @@ npm ci --ignore-scripts  # Node.js 22 或以上
 node tests/randomness.cjs
 node tests/draws.cjs
 node tests/schedule.cjs
+node tests/bulletins.cjs
 node tests/forecast.cjs
 python3 scripts/odds.py  # 更改组合方式或奖级后复核 180 个概率值
 ```
@@ -117,7 +120,7 @@ node tests/modes.cjs webkit
 
 ## 部署与开源同步
 
-纯静态托管只需 `index.html`，自动回退到公开开奖文件。完整部署需同时包含 `api/`、`vercel.json`、`package.json` 和 `package-lock.json`。在 Vercel 项目生产环境连接私有 Blob 存储（BLOB_READ_WRITE_TOKEN），设置随机 CRON_SECRET，启用 Cron Jobs，并检查 public-draws 队列订阅。当天首次部署若已过排程时间，可用生产环境的 Bearer 密钥请求 GET /api/schedule 补排余下分钟。不要将密钥写入代码或日志。
+纯静态托管只需 `index.html`，自动回退到公开开奖文件。完整部署需同时包含 `api/`、`lib/`、`vercel.json`、`package.json` 和 `package-lock.json`。在 Vercel 项目生产环境连接私有 Blob 存储（BLOB_READ_WRITE_TOKEN），设置随机 CRON_SECRET，启用 Cron Jobs，并检查 public-draws 队列订阅。当天首次部署若已过排程时间，可用生产环境的 Bearer 密钥请求 GET /api/schedule 补排余下分钟。带同样鉴权的 GET /api/schedule?check=now 只投递一次检查，日志中 matched 列出第三方已交叉核对且与当前存档一致的彩种。不要将密钥写入代码或日志。
 
 维护者使用 [GitHub CLI](https://cli.github.com/) 和 [Vercel CLI](https://vercel.com/docs/cli) 登录各自账号。确保 `origin` 指向自己有写入权限的公开 GitHub 仓库。Fork 后请将 `VERCEL_PROJECT` 设为自己的 Vercel 项目名称，并确认当前团队。
 

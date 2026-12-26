@@ -34,6 +34,11 @@ module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='GET'||!process.env.CRON_SECRET||req.headers.authorization!=='Bearer '+process.env.CRON_SECRET)
    return res.status(401).end();
+ if(req.query?.check==='now'){
+   const at=Date.now();
+   await queue.send('public-draws',{at,check:true},{idempotencyKey:'check-'+Math.floor(at/60000)});
+   return res.status(202).json({queued:true});
+ }
  const scheduled=await plan(Date.now(),queue.sendBatch.bind(queue));
  console.log('Draw checks scheduled',scheduled);
  res.status(200).json({scheduled});

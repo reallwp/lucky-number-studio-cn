@@ -1077,20 +1077,20 @@ tabs.addEventListener('click',e=>{
   if(blockClick && e.detail){e.stopImmediatePropagation();blockClick=false}
 },true);
 let smart=false,restoring=false,historyData,loading=false;
-const sourceStates={},cacheKey='public-draws-v1';
+const sourceStates={},confirmedBeforePending={},cacheKey='public-draws-v1';
 const modeState=[];
 const beijingNow=()=>new Date(Date.now()+28800000);
 const todayCN=()=>beijingNow().toISOString().slice(0,10);
 function sourceInfo(){
  if(!smart)return;
  const key=drawKeys[currentGame()], [issue,day]=historyData[key][199];
- const sourceState=loading?'检查更新中…':sourceStates[key]||'内置快照';
+ const sourceState=loading?'检查更新中…':confirmedBeforePending[key]?'第三方交叉核对，待官方确认':sourceStates[key]||'内置快照';
  $('cutoff').textContent='截至 '+issue+' 期';
  const now=beijingNow(),days=({dlt:'136',qxc:'250',ssq:'240',qlc:'135'})[drawKeys[currentGame()]];
  const pending=now.getUTCHours()*60+now.getUTCMinutes()>=21*60+15 && day<todayCN() && (!days||days.includes(now.getUTCDay()));
  const delayed=Date.parse(todayCN())-Date.parse(day)>(['排列三','排列五','福彩3D','快乐8'].includes(currentGame())?1:3)*86400000;
  $('fresh').textContent=day+' · '+sourceState+(pending?' · 暂无今晚数据':delayed?' · 数据可能滞后，请核对期号':'');
- $('fresh').classList.toggle('warn',pending||delayed||/失败|暂不可用/.test(sourceState));
+ $('fresh').classList.toggle('warn',pending||delayed||/失败|暂不可用|待官方确认/.test(sourceState));
 }
 const archiveURL='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/draws/draws.json';
 let lastCheck=0;
@@ -1102,18 +1102,24 @@ async function readDraws(url){
    const json=await response.text();
    if(json.length>160000)throw Error();
    const fallback=response.headers.get('X-Draws-Fallback')?.split(',')||[];
-   return {data:JSON.parse(json),fallback,archive:url===archiveURL};
+   const pending=response.headers.get('X-Draws-Pending')?.split(',')||[];
+   return {data:JSON.parse(json),fallback,pending,archive:url===archiveURL};
  }finally{clearTimeout(timeout)}
 }
-function mergeDraws({data,fallback=[],archive=false,cached=false}){
+function mergeDraws({data,fallback=[],pending=[],archive=false,cached=false}){
  let changed=false;
  for(const [name,key] of Object.entries(drawKeys)){
    const rows=data?.[key],prior=historyData[key];
-   if(!validDraws(games.体彩[name]||games.福彩[name],rows,todayCN())||!compatible(prior,rows)){
+   const confirmed=confirmedBeforePending[key]||prior;
+   if(!validDraws(games.体彩[name]||games.福彩[name],rows,todayCN())||!compatible(confirmed,rows)||
+      +rows[199][0]<+prior[199][0]||(pending.includes(key)&&+rows[199][0]<=+confirmed[199][0])){
      if(!cached)sourceStates[key]='校验失败，沿用已有数据';
      continue;
    }
-   if(rows[199][0]!==prior[199][0]){
+   const wasPending=!!confirmedBeforePending[key];
+   if(pending.includes(key))confirmedBeforePending[key]=confirmed;
+   else delete confirmedBeforePending[key];
+   if(wasPending||rows[199][0]!==prior[199][0]){
      historyData[key]=rows;
      changed=true;
    }
@@ -1127,11 +1133,11 @@ async function refreshData(){
  sourceInfo();
  try{
    const result=await (location.protocol==='file:'?readDraws(archiveURL):readDraws('/api/draws').catch(()=>readDraws(archiveURL)));
-   const active=drawKeys[currentGame()],prior=historyData[active][199][0];
+   const active=drawKeys[currentGame()],prior=String(historyData[active][199]);
    if(mergeDraws(result)){
-     try{localStorage.setItem(cacheKey,JSON.stringify(historyData))}catch{}
+     try{localStorage.setItem(cacheKey,JSON.stringify({...historyData,...confirmedBeforePending}))}catch{}
    }
-   if(smart && historyData[active][199][0]!==prior)generate();
+   if(smart && String(historyData[active][199])!==prior)generate();
  }catch{
    for(const key of Object.values(drawKeys))sourceStates[key]='更新失败，沿用已有数据';
  }finally{

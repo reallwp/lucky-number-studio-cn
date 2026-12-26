@@ -12,6 +12,7 @@ fi
 node tests/randomness.cjs
 node tests/draws.cjs
 node tests/schedule.cjs
+node tests/bulletins.cjs
 node tests/forecast.cjs
 python3 scripts/odds.py
 sha=$(git rev-parse HEAD)
@@ -37,7 +38,7 @@ echo "https://github.com/$repo/commit/$sha"
 
 # Only publish the site and its draw synchronization functions.
 site=$(mktemp -d)
-trap 'rm -f "$site/index.html" "$site/vercel.json" "$site/api/draws.js" "$site/api/schedule.js" "$site/api/minute.js" "$site/package.json" "$site/package-lock.json"; rmdir "$site/api" "$site"' EXIT
-git archive "$sha" index.html api/draws.js api/schedule.js api/minute.js vercel.json package.json package-lock.json | tar -x -C "$site"
+trap 'rm -f "$site/index.html" "$site/vercel.json" "$site/api/draws.js" "$site/api/schedule.js" "$site/api/minute.js" "$site/package.json" "$site/package-lock.json" "$site/lib/bulletins.js"; rmdir "$site/api" "$site/lib" "$site"' EXIT
+git archive "$sha" index.html api/draws.js api/schedule.js api/minute.js lib/bulletins.js vercel.json package.json package-lock.json | tar -x -C "$site"
 if [ "$1" = production ]; then set -- --prod; else set --; fi
 vercel deploy "$site" --project "${VERCEL_PROJECT:-lucky-number-studio-cn}" --meta "publicCommit=$sha" "$@"

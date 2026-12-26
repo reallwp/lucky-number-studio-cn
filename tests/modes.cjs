@@ -10,13 +10,13 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   const page=await browser.newPage(mobile?{...devices['iPhone 13'],viewport:{width:390,height:820}}:{viewport:{width:1240,height:1130}});
   page.setDefaultTimeout(5000);
   const errors=[],requests=[];
-  let response,fallback='';
+  let response,fallback='',pending='';
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('**/*',route=>{
    const request=route.request();
    if(request.url()===origin+'/')return route.fulfill({path:__dirname+'/../index.html'});
    requests.push([request.method(),request.url(),request.postData()]);
-   return response?route.fulfill({json:response,headers:{'access-control-allow-origin':'*','X-Draws-Fallback':fallback}}):route.abort();
+   return response?route.fulfill({json:response,headers:{'access-control-allow-origin':'*','X-Draws-Fallback':fallback,'X-Draws-Pending':pending}}):route.abort();
   });
   await page.clock.install({time:new Date('2026-12-21T13:30:00Z')});
   await page.goto(origin);
@@ -83,8 +83,17 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   response=structuredClone(data);
   response.dlt.shift();
   response.dlt.push(['26146','2026-12-21',2,11,15,21,25,2,12]);
+  pending='dlt';
+  response.dlt[199][8]=11;
   await page.clock.fastForward(120000);
   await page.waitForFunction(()=>document.querySelector('#cutoff').textContent.includes('26146'));
+  assert.match(await text('fresh'),/待官方确认/);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('public-draws-v1')).dlt[199][0]),'26145');
+  pending='';
+  response.dlt[199][8]=12;
+  await click('refresh');
+  await page.waitForFunction(()=>document.querySelector('#fresh').textContent.includes('已核对'));
+  assert.equal(await page.evaluate(()=>historyData.dlt[199][8]),12);
   assert.doesNotMatch(await text('fresh'),/暂无今晚数据/);
   assert.equal(await page.locator('#held .row').count(),2);
   response=data;
@@ -134,7 +143,7 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   await click('randomTab');
   assert.deepEqual(await rows(),original);
   await page.clock.fastForward(120000);
-  assert.deepEqual(requests,[live,draws,live,live,live,live].map(url=>['GET',url,null]));
+  assert.deepEqual(requests,[live,draws,live,live,live,live,live].map(url=>['GET',url,null]));
   const cached=JSON.parse(await page.evaluate(()=>localStorage.getItem('public-draws-v1')));
   assert.deepEqual(Object.keys(cached),Object.keys(data));
   assert.equal(cached.dlt[199][0],'26146');

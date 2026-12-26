@@ -1,5 +1,5 @@
 const {QueueClient}=require('@vercel/queue');
-const queue=new QueueClient({deploymentId:null});
+const queue=new QueueClient();
 
 function slots(now){
  // 21:10–23:30 Beijing. Calculate from UTC, independent of the host timezone.

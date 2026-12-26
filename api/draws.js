@@ -179,7 +179,7 @@ async function sync(write=false,storage=readSaved,check=false){
    return (!days||days.includes(now.getUTCDay()))&&data[key].at(-1)[1]<today;
  });
  const live=now.getUTCHours()*60+now.getUTCMinutes()>=1270;
- const reports=check||(live&&due)?require('../lib/bulletins').bulletins(read):{};
+ const reports=check||(live&&due)?require('../lib/bulletins').bulletins(read,check):{};
  await update(data,failed);
  for(const key of Object.keys(data)){
    if(data[key]!==prior[key]&&!valid(key,data[key],today)){

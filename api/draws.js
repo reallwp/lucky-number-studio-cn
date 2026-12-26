@@ -3,10 +3,19 @@ const archive='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/
 const sports={dlt:['85','超级大乐透','lo'],pl3:['35','排列3','p3'],pl5:['350133','排列5','p5'],qxc:['04','7星彩','s7']};
 const welfare={ssq:'双色球',fc3d:'3D',qlc:'七乐彩',kl8:'快乐8'};
 
-async function read(url){
- const r=await fetch(url,{signal:AbortSignal.timeout(2600)});
+async function read(url,timeout=5200){
+ const r=await fetch(url,{signal:AbortSignal.timeout(timeout)});
  if(!r.ok)throw Error('HTTP '+r.status);
  return r.text();
+}
+
+async function readArchive(){
+ try{return JSON.parse(await read(archive,2600))}
+ catch{
+   const url='https://api.github.com/repos/reallwp/lucky-number-studio-cn/contents/draws.json?ref=draws';
+   const file=JSON.parse(await read(url,2600));
+   return JSON.parse(Buffer.from(file.content,'base64').toString('utf8'));
+ }
 }
 
 async function national(key){
@@ -50,24 +59,39 @@ async function provincialWelfare(){
  return out;
 }
 
-async function update(data){
- let regional;
+function additions(prior,latest){
+ if(!latest?.length)throw Error('No draw');
+ const last=prior.at(-1);
+ if(+latest.at(-1)[0]<+last[0])throw Error('Source lagging');
+ const overlap=latest.find(row=>row[0]===last[0]);
+ if(overlap&&String(overlap)!==String(last))throw Error('Conflicting draw');
+ if(!overlap&&latest.length>1)throw Error('Missing overlap');
+ const newer=latest.filter(row=>+row[0]>+last[0]);
+ let prev=last;
+ for(const row of newer){
+   const year=row[1].slice(0,4),before=prev[1].slice(0,4);
+   const next=year===before?+row[0]===+prev[0]+1:+year===+before+1&&row[0].endsWith('001');
+   if(!next||row[1]<=prev[1]||row.length!==prev.length||!row.slice(2).every(Number.isInteger))throw Error('Incomplete draw sequence');
+   prev=row;
+ }
+ return newer;
+}
+
+async function update(data,failed=[]){
+ const regional=provincialWelfare();
  await Promise.all(Object.keys({...sports,...welfare}).map(async key=>{
-   try{
-     const latest=await national(key).catch(async()=>{
-       if(sports[key])return provincialSport(key);
-       regional??=provincialWelfare();
-       return (await regional)[key];
-     });
-     if(!latest?.length)throw Error('No draw');
-     const prior=data[key],last=prior.at(-1);
-     const newer=latest.filter(row=>+row[0]>+last[0]);
-     if(!newer.length)return;
-     const overlap=latest.find(row=>row[0]===last[0]);
-     if(overlap&&String(overlap)!==String(last))throw Error('Conflicting draw');
-     if(!overlap&&latest.length>1)throw Error('Missing overlap');
-     data[key]=prior.concat(newer).slice(-200);
-   }catch(e){console.warn(key,e.message)}
+   const prior=data[key];
+   const backup=sports[key]?provincialSport(key):regional.then(rows=>rows[key]);
+   const results=await Promise.allSettled([national(key),backup].map(async source=>additions(prior,await source)));
+   const [a,b]=results.filter(r=>r.status==='fulfilled').map(r=>r.value);
+   const conflict=results.some(r=>r.reason?.message==='Conflicting draw');
+   if(!a || conflict || (b && a.some((row,i)=>b[i]&&String(row)!==String(b[i])))){
+     console.warn(key,a?'Sources disagree':results.map(r=>r.reason.message).join(' / '));
+     failed.push(key);
+     return;
+   }
+   const newer=b?.length>a.length?b:a;
+   if(newer.length)data[key]=prior.concat(newer).slice(-200);
  }));
  return data;
 }
@@ -75,10 +99,12 @@ async function update(data){
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return res.status(405).end();
  try{
-   const data=await update(JSON.parse(await read(archive)));
+   const failed=[];
+   const data=await update(await readArchive(),failed);
+   if(failed.length)res.setHeader('X-Draws-Fallback',failed.join(','));
    res.setHeader('Cache-Control','public, max-age=0, s-maxage=60');
    res.status(200).json(data);
- }catch{res.status(503).end()}
+ }catch(e){console.warn('Archive unavailable',e.message);res.status(503).end()}
 };
 module.exports.update=update;
 

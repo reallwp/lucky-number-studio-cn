@@ -10,13 +10,13 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   const page=await browser.newPage(mobile?{...devices['iPhone 13'],viewport:{width:390,height:820}}:{viewport:{width:1240,height:1130}});
   page.setDefaultTimeout(5000);
   const errors=[],requests=[];
-  let response;
+  let response,fallback='';
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('**/*',route=>{
    const request=route.request();
    if(request.url()===origin+'/')return route.fulfill({path:__dirname+'/../index.html'});
    requests.push([request.method(),request.url(),request.postData()]);
-   return response?route.fulfill({json:response,headers:{'access-control-allow-origin':'*'}}):route.abort();
+   return response?route.fulfill({json:response,headers:{'access-control-allow-origin':'*','X-Draws-Fallback':fallback}}):route.abort();
   });
   await page.clock.install({time:new Date('2026-12-21T13:30:00Z')});
   await page.goto(origin);
@@ -135,6 +135,16 @@ const draws='https://raw.githubusercontent.com/reallwp/lucky-number-studio-cn/dr
   assert.deepEqual(await rows(),original);
   await page.clock.fastForward(120000);
   assert.deepEqual(requests,[live,draws,live,live,live,live].map(url=>['GET',url,null]));
+  const cached=JSON.parse(await page.evaluate(()=>localStorage.getItem('public-draws-v1')));
+  assert.deepEqual(Object.keys(cached),Object.keys(data));
+  assert.equal(cached.dlt[199][0],'26146');
+  response=cached;fallback='dlt';
+  await page.reload();
+  await click('forecastTab');
+  await page.waitForFunction(()=>document.querySelector('#fresh').textContent.includes('使用存档'));
+  assert.match(await text('cutoff'),/26146/);
+  await page.locator('input[name=game][value=排列三]').evaluate(e=>e.click());
+  assert.match(await text('fresh'),/已核对/);
   assert.deepEqual(errors,[]);
   console.log('PASS',process.argv[2],'mode isolation, eight forecasts, backtest, validation, offline, no ticket uploads');
  }finally{await browser.close()}
